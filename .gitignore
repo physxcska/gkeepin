@@ -1,0 +1,15 @@
+# Файлы базы данных (чтобы не залить свои заметки на GitHub)
+*.db
+*.db-journal
+*.db-wal
+
+# Скомпилированные бинарники Go
+*.exe
+*.exe~
+__debug_bin
+bin/
+cmd/server/server
+
+# Локальные переменные окружения и кэш Docker
+.env
+.docker/

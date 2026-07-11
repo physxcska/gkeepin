@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>gKeepin — Заметки</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <!-- Подключение современных и легких иконок Material Symbols -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@22,300,0,0" />
+    
+    <style>
+        /* Стили для полноценного отображения ВСЕГО синтаксиса Markdown */
+        .md-content h1 { font-size: 1.5rem; font-weight: 700; margin-top: 0.6rem; margin-bottom: 0.4rem; color: #1c1917; line-height: 1.2; }
+        .md-content h2 { font-size: 1.3rem; font-weight: 600; margin-top: 0.5rem; margin-bottom: 0.3rem; color: #292524; }
+        .md-content h3 { font-size: 1.1rem; font-weight: 600; margin-top: 0.4rem; margin-bottom: 0.2rem; color: #44403c; }
+        .md-content h4 { font-size: 1rem; font-weight: 600; margin-top: 0.3rem; margin-bottom: 0.2rem; color: #57534e; }
+        
+        .md-content strong { font-weight: 700; color: #0c0a09; }
+        .md-content em { font-style: italic; }
+        .md-content del { text-decoration: line-through; color: #78716c; }
+        
+        .md-content p { margin-bottom: 0.5rem; line-height: 1.5; }
+        
+        .md-content ul { list-style-type: disc; padding-left: 1.25rem; margin-top: 0.4rem; margin-bottom: 0.4rem; }
+        .md-content ol { list-style-type: decimal; padding-left: 1.25rem; margin-top: 0.4rem; margin-bottom: 0.4rem; }
+        .md-content li { margin-bottom: 0.15rem; }
+        
+        .md-content code { background-color: rgba(0, 0, 0, 0.06); padding: 0.1rem 0.3rem; border-radius: 0.25rem; font-family: monospace; font-size: 0.85em; color: #9a3412; }
+        .md-content pre { background-color: rgba(28, 25, 23, 0.05); padding: 0.6rem; border-radius: 0.375rem; overflow-x: auto; margin-top: 0.5rem; margin-bottom: 0.5rem; border: 1px solid rgba(0,0,0,0.05); }
+        .md-content pre code { background-color: transparent; padding: 0; color: inherit; font-size: 0.85em; }
+        
+        .md-content blockquote { border-left: 3px solid #a8a29e; padding-left: 0.75rem; color: #57534e; font-style: italic; margin: 0.6rem 0; }
+        .md-content a { color: #b45309; text-decoration: underline; font-weight: 500; }
+        .md-content a:hover { color: #78350f; }
+        
+        .md-content table { width: 100%; border-collapse: collapse; margin: 0.6rem 0; font-size: 0.85rem; }
+        .md-content th, .md-content td { border: 1px solid #d6d3d1; padding: 0.3rem 0.5rem; text-align: left; }
+        .md-content th { background-color: rgba(0, 0, 0, 0.03); font-weight: 600; }
+        
+        .md-content hr { border: 0; border-top: 1px solid #d6d3d1; margin: 0.8rem 0; }
+    </style>
+</head>
+<body class="bg-stone-100 text-stone-950 font-sans antialiased">
+
+    <div class="flex h-screen overflow-hidden">
+        <!-- Боковая панель -->
+        <aside class="w-64 bg-stone-50 border-r border-stone-200 flex flex-col p-4 justify-between h-full overflow-y-auto">
+            <div class="flex flex-col space-y-2">
+                <div class="text-xl font-bold text-amber-950 mb-6 px-2 flex items-center gap-2 select-none">
+                    <span class="material-symbols-outlined text-amber-800 text-[24px]">lightbulb</span> gKeepin
+                </div>
+                <nav id="sidebar-nav" class="flex flex-col space-y-1">
+                    <button id="tab-notes" onclick="switchTab('notes')" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-left w-full transition text-stone-600 hover:bg-stone-200 cursor-pointer">
+                        <span class="material-symbols-outlined text-[20px]">description</span>
+                        <span>Все заметки</span>
+                    </button>
+                    <button id="tab-reminders" onclick="switchTab('reminders')" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-left w-full transition text-stone-600 hover:bg-stone-200 cursor-pointer">
+                        <span class="material-symbols-outlined text-[20px]">notifications</span>
+                        <span>Напоминания</span>
+                    </button>
+                    <button id="tab-archive" onclick="switchTab('archive')" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-left w-full transition text-stone-600 hover:bg-stone-200 cursor-pointer">
+                        <span class="material-symbols-outlined text-[20px]">archive</span>
+                        <span>Архив</span>
+                    </button>
+                    <button id="tab-trash" onclick="switchTab('trash')" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-left w-full transition text-stone-600 hover:bg-stone-200 cursor-pointer">
+                        <span class="material-symbols-outlined text-[20px]">delete</span>
+                        <span>Корзина</span>
+                    </button>
+                </nav>
+                
+                <hr class="border-stone-200 my-3">
+                
+                <!-- Раздел динамических ярлыков -->
+                <div class="text-[11px] font-bold text-stone-400 uppercase tracking-wider px-4 py-1 select-none">Ярлыки</div>
+                <div id="sidebar-labels" class="flex flex-col space-y-1"></div>
+            </div>
+        </aside>
+
+        <!-- Основная область -->
+        <main class="flex-1 flex flex-col overflow-y-auto p-8">
+            <div class="max-w-4xl w-full mx-auto space-y-8">
+                
+                <h1 id="page-title" class="text-2xl font-bold text-stone-800">Ваши заметки</h1>
+
+                <!-- Блок создания новой заметки -->
+                <div id="create-box" class="bg-white border border-stone-200 rounded-xl shadow-sm p-4 max-w-xl mx-auto transition-colors duration-200">
+                    <form action="/api/notes" method="POST" class="space-y-3">
+                        <input type="text" name="title" placeholder="Заголовок" class="w-full font-semibold text-stone-800 placeholder-stone-400 focus:outline-none text-base">
+                        
+                        <textarea name="text" id="create-note-text" placeholder="Новая заметка..." rows="3" required oninput="autoExpand(this)" class="w-full text-sm text-stone-700 placeholder-stone-400 focus:outline-none resize-none overflow-hidden"></textarea>
+                        
+                        <input type="hidden" id="note-form-color" name="color" value="bg-white">
+                        
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-stone-100">
+                            <div class="flex flex-wrap items-center gap-4">
+                                
+                                <!-- Кнопка-палитра -->
+                                <div class="relative inline-block text-left">
+                                    <button type="button" onclick="toggleFormPalette(event)" class="p-1 hover:bg-stone-100 rounded-full text-stone-500 hover:text-stone-800 cursor-pointer transition flex items-center justify-center" title="Выбрать цвет">
+                                        <span class="material-symbols-outlined text-[22px]">palette</span>
+                                    </button>
+                                    <div id="form-palette-dropdown" class="hidden absolute left-0 bottom-10 bg-white border border-stone-200 rounded-xl p-2 shadow-xl flex gap-1.5 z-50">
+                                        <button type="button" onclick="setFormColor('bg-white')" class="w-6 h-6 rounded-full border-2 border-stone-400/80 bg-white cursor-pointer" title="Белый"></button>
+                                        <button type="button" onclick="setFormColor('bg-red-100')" class="w-6 h-6 rounded-full border-2 border-stone-400/80 bg-red-100 cursor-pointer" title="Красный"></button>
+                                        <button type="button" onclick="setFormColor('bg-amber-100')" class="w-6 h-6 rounded-full border-2 border-stone-400/80 bg-amber-100 cursor-pointer" title="Желтый"></button>
+                                        <button type="button" onclick="setFormColor('bg-green-100')" class="w-6 h-6 rounded-full border-2 border-stone-400/80 bg-green-100 cursor-pointer" title="Зеленый"></button>
+                                        <button type="button" onclick="setFormColor('bg-teal-100')" class="w-6 h-6 rounded-full border-2 border-stone-400/80 bg-teal-100 cursor-pointer" title="Бирюзовый"></button>
+                                        <button type="button" onclick="setFormColor('bg-blue-100')" class="w-6 h-6 rounded-full border-2 border-stone-400/80 bg-blue-100 cursor-pointer" title="Синий"></button>
+                                        <button type="button" onclick="setFormColor('bg-purple-100')" class="w-6 h-6 rounded-full border-2 border-stone-400/80 bg-purple-100 cursor-pointer" title="Фиолетовый"></button>
+                                        <button type="button" onclick="setFormColor('bg-pink-100')" class="w-6 h-6 rounded-full border-2 border-stone-400/80 bg-pink-100 cursor-pointer" title="Розовый"></button>
+                                    </div>
+                                </div>
+
+                                <select name="type" id="create-note-type" onchange="handleTypeChange(this)" class="text-xs text-stone-600 bg-stone-50 border border-stone-200 rounded px-2 py-1 focus:outline-none cursor-pointer">
+                                    <option value="text">Текст</option>
+                                    <option value="markdown">Markdown</option>
+                                    <option value="list">Список</option>
+                                </select>
+                            </div>
+                            
+                            <button type="submit" class="px-4 py-1.5 bg-amber-700 hover:bg-amber-800 text-white font-medium text-sm rounded-lg transition cursor-pointer self-end sm:self-auto">Создать</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Сетка заметок -->
+                <div id="notes-container" class="w-full space-y-4">
+                    
+                    <!-- Закрепленные заметки -->
+                    <div id="pinned-section" class="hidden w-full">
+                        <h2 class="text-[11px] font-bold text-stone-400 uppercase tracking-wider mb-3 select-none">Закрепленные</h2>
+                        <div id="pinned-grid" class="columns-1 md:columns-2 lg:columns-3 gap-4 inline-block w-full"></div>
+                        <hr class="border-stone-300 my-6 clear-both">
+                    </div>
+
+                    <!-- Другие заметки -->
+                    <div id="others-section" class="w-full">
+                        <h2 id="others-title" class="text-[11px] font-bold text-stone-400 uppercase tracking-wider mb-3 hidden select-none">Другие заметки</h2>
+                        <div id="others-grid" class="columns-1 md:columns-2 lg:columns-3 gap-4 inline-block w-full">
+                            
+                            {{range .}}
+                            <div class="note-card group {{.Color}} border border-stone-200 rounded-xl p-4 shadow-sm mb-4 break-inside-avoid flex flex-col justify-between transition-all duration-150 cursor-grab active:cursor-grabbing" 
+                                 id="note-{{.ID}}"
+                                 draggable="true"
+                                 ondragstart="handleDragStart(event)"
+                                 ondragover="handleDragOver(event)"
+                                 ondrop="handleDrop(event)"
+                                 ondragend="handleDragEnd(event)"
+                                 data-pinned="{{if .IsPinned}}1{{else}}0{{end}}" 
+                                 data-archived="{{if .IsArchived}}1{{else}}0{{end}}" 
+                                 data-trashed="{{if .IsTrashed}}1{{else}}0{{end}}">
+                                
+                                <!-- РЕЖИМ ПРОСМОТРА -->
+                                <div class="view-mode flex flex-col justify-between h-full flex-1" ondblclick="handleCardDblClick(event, '{{.ID}}')">
+                                    <div>
+                                        <div class="flex items-start justify-between gap-2 {{if .Title}}mb-2{{else}}mb-0{{end}} w-full">
+                                            <h3 class="font-bold text-stone-900 text-base break-words min-w-0 leading-tight select-none flex-1 {{if not .Title}}hidden{{end}}">{{.Title}}</h3>
+                                            <button onclick="toggleAction('{{.ID}}', 'pin', '{{if .IsPinned}}0{{else}}1{{end}}')" 
+                                                    class="opacity-0 group-hover:opacity-100 transition-opacity duration-150 text-stone-400 hover:text-stone-800 cursor-pointer select-none ml-auto shrink-0 flex items-center justify-center"
+                                                    title="{{if .IsPinned}}Убрать из закрепленных{{else}}Закрепить заметку{{end}}">
+                                                <span class="material-symbols-outlined text-[20px] {{if .IsPinned}}text-amber-800{{end}}" {{if .IsPinned}}style="font-variation-settings: 'FILL' 1"{{end}}>push_pin</span>
+                                            </button>
+                                        </div>
+
+                                        <!-- Контент -->
+                                        <div class="note-content select-none" data-id="{{.ID}}" data-type="{{.Type}}" data-raw="{{.Text}}"></div>
+                                        
+                                        <!-- Контейнер ярлыков -->
+                                        <div id="note-tags-{{.ID}}" class="flex flex-wrap gap-1 mt-3 select-none"></div>
+
+                                        <!-- Тип заметки -->
+                                        <div class="text-[10px] uppercase tracking-wider text-stone-400 font-bold select-none mt-2">
+                                            {{if eq .Type "markdown"}}Markdown{{else if eq .Type "list"}}Список{{else}}Текст{{end}}
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Нижняя панель действий -->
+                                    <div class="mt-4 pt-2 border-t border-stone-200/60 text-stone-400 opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center justify-between gap-2">
+                                        {{if .IsTrashed}}
+                                            <!-- Улучшено: подписи убраны, теперь кнопки аккуратные и одинаковые с остальными -->
+                                            <div></div>
+                                            <div class="flex items-center gap-3">
+                                                <button onclick="toggleAction('{{.ID}}', 'trash', '0')" class="hover:scale-110 text-stone-400 hover:text-stone-700 transition cursor-pointer flex items-center justify-center" title="Восстановить">
+                                                    <span class="material-symbols-outlined text-[20px]">restore_from_trash</span>
+                                                </button>
+                                                <button onclick="permanentlyDelete('{{.ID}}')" class="hover:scale-110 text-stone-400 hover:text-red-600 transition cursor-pointer flex items-center justify-center" title="Удалить навсегда">
+                                                    <span class="material-symbols-outlined text-[20px]">delete_forever</span>
+                                                </button>
+                                            </div>
+                                        {{else}}
+                                            <!-- Левая часть: Изменение цвета -->
+                                            <div class="relative inline-block text-left">
+                                                <button onclick="toggleCardPalette(event, '{{.ID}}')" class="hover:scale-110 text-stone-400 hover:text-stone-700 transition cursor-pointer flex items-center justify-center" title="Изменить цвет">
+                                                    <span class="material-symbols-outlined text-[20px]">palette</span>
+                                                </button>
+                                                <div id="card-palette-{{.ID}}" class="hidden absolute bottom-7 left-0 bg-white border border-stone-200 rounded-xl p-1.5 shadow-xl flex gap-1 z-50">
+                                                    <button onclick="toggleAction('{{.ID}}', 'color', 'bg-white')" class="w-5 h-5 rounded-full border-2 border-stone-400/80 bg-white cursor-pointer"></button>
+                                                    <button onclick="toggleAction('{{.ID}}', 'color', 'bg-red-100')" class="w-5 h-5 rounded-full border-2 border-stone-400/80 bg-red-100 cursor-pointer"></button>
+                                                    <button onclick="toggleAction('{{.ID}}', 'color', 'bg-amber-100')" class="w-5 h-5 rounded-full border-2 border-stone-400/80 bg-amber-100 cursor-pointer"></button>
+                                                    <button onclick="toggleAction('{{.ID}}', 'color', 'bg-green-100')" class="w-5 h-5 rounded-full border-2 border-stone-400/80 bg-green-100 cursor-pointer"></button>
+                                                    <button onclick="toggleAction('{{.ID}}', 'color', 'bg-teal-100')" class="w-5 h-5 rounded-full border-2 border-stone-400/80 bg-teal-100 cursor-pointer"></button>
+                                                    <button onclick="toggleAction('{{.ID}}', 'color', 'bg-blue-100')" class="w-5 h-5 rounded-full border-2 border-stone-400/80 bg-blue-100 cursor-pointer"></button>
+                                                    <button onclick="toggleAction('{{.ID}}', 'color', 'bg-purple-100')" class="w-5 h-5 rounded-full border-2 border-stone-400/80 bg-purple-100 cursor-pointer"></button>
+                                                    <button onclick="toggleAction('{{.ID}}', 'color', 'bg-pink-100')" class="w-5 h-5 rounded-full border-2 border-stone-400/80 bg-pink-100 cursor-pointer"></button>
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- Правая часть: Иконки действий -->
+                                            <div class="flex items-center gap-3">
+                                                <button onclick="enableEdit('{{.ID}}')" class="hover:scale-110 text-stone-400 hover:text-stone-700 transition cursor-pointer flex items-center justify-center" title="Изменить">
+                                                    <span class="material-symbols-outlined text-[20px]">edit</span>
+                                                </button>
+                                                
+                                                <!-- Улучшено: Если заметка в архиве, меняем иконку на description и подпись на "Вернуть в заметки" -->
+                                                <button onclick="toggleAction('{{.ID}}', 'archive', '{{if .IsArchived}}0{{else}}1{{end}}')" class="hover:scale-110 text-stone-400 hover:text-stone-700 transition cursor-pointer flex items-center justify-center" title="{{if .IsArchived}}Вернуть в заметки{{else}}В архив{{end}}">
+                                                    <span class="material-symbols-outlined text-[20px]">{{if .IsArchived}}description{{else}}archive{{end}}</span>
+                                                </button>
+                                                
+                                                <button onclick="toggleAction('{{.ID}}', 'trash', '1')" class="hover:scale-110 text-stone-400 hover:text-red-600 transition cursor-pointer flex items-center justify-center" title="В корзину">
+                                                    <span class="material-symbols-outlined text-[20px]">delete</span>
+                                                </button>
+                                            </div>
+                                        {{end}}
+                                    </div>
+                                </div>
+
+                                <!-- РЕЖИМ РЕДАКТИРОВАНИЯ -->
+                                <div class="edit-mode hidden flex flex-col justify-between h-full flex-1 gap-3">
+                                    <div class="space-y-2 flex-1">
+                                        <input type="text" id="edit-title-{{.ID}}" value="{{.Title}}" placeholder="Заголовок" class="w-full font-semibold text-stone-800 focus:outline-none text-base border-b border-stone-200/60 pb-1 bg-transparent">
+                                        <textarea id="edit-text-{{.ID}}" rows="4" placeholder="Текст..." oninput="autoExpand(this)" class="w-full text-sm text-stone-700 focus:outline-none resize-none bg-transparent overflow-hidden"></textarea>
+                                    </div>
+                                    <div class="flex justify-end gap-2 pt-2 border-t border-stone-200/60 text-xs font-medium">
+                                        <button onclick="disableEdit('{{.ID}}')" class="px-3 py-1 bg-stone-200 text-stone-700 rounded-md hover:bg-stone-300 transition cursor-pointer">Отмена</button>
+                                        <button onclick="saveEdit('{{.ID}}')" class="px-3 py-1 bg-amber-700 text-white rounded-md hover:bg-amber-800 transition cursor-pointer">Сохранить</button>
+                                    </div>
+                                </div>
+
+                            </div>
+                            {{end}}
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Пустое состояние -->
+                <div id="empty-message" class="hidden text-center py-16 text-stone-400">
+                    <span class="material-symbols-outlined text-5xl block mb-2 mx-auto text-stone-300">folder_open</span>
+                    <p class="text-lg font-medium">Здесь пока ничего нет</p>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let currentTab = 'notes';
+        let draggedCard = null;
+        let activeEditId = null;
+
+        function autoExpand(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = textarea.scrollHeight + 'px';
+        }
+
+        function handleTypeChange(select) {
+            const textarea = document.getElementById('create-note-text');
+            if (select.value === 'list') {
+                textarea.placeholder = "[ ] Пункт 1\n[ ] Пункт 2";
+                if (textarea.value.trim() === '') {
+                    textarea.value = '[ ] ';
+                    autoExpand(textarea);
+                }
+            } else {
+                textarea.placeholder = "Новая заметка...";
+                if (textarea.value === '[ ] ') textarea.value = '';
+            }
+        }
+
+        function toggleFormPalette(e) {
+            e.stopPropagation();
+            document.querySelectorAll('[id^="card-palette-"]').forEach(el => el.classList.add('hidden'));
+            const dropdown = document.getElementById('form-palette-dropdown');
+            dropdown.classList.toggle('hidden');
+        }
+
+        function toggleCardPalette(e, id) {
+            e.stopPropagation();
+            document.getElementById('form-palette-dropdown').classList.add('hidden');
+            const currentDropdown = document.getElementById(`card-palette-${id}`);
+            const wasHidden = currentDropdown.classList.contains('hidden');
+            document.querySelectorAll('[id^="card-palette-"]').forEach(el => el.classList.add('hidden'));
+            if (wasHidden) currentDropdown.classList.remove('hidden');
+        }
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('#form-palette-dropdown') && !e.target.closest('[id^="card-palette-"]')) {
+                document.getElementById('form-palette-dropdown').classList.add('hidden');
+                document.querySelectorAll('[id^="card-palette-"]').forEach(el => el.classList.add('hidden'));
+            }
+            if (activeEditId) {
+                const card = document.getElementById(`note-${activeEditId}`);
+                if (card && !card.contains(e.target)) {
+                    saveEdit(activeEditId, true);
+                }
+            }
+        });
+
+        function handleCardDblClick(e, id) {
+            if (e.target.closest('button') || e.target.closest('input') || e.target.closest('a') || e.target.closest('label') || e.target.closest('[id^="note-tags-"]')) return;
+            enableEdit(id);
+        }
+
+        function handleDragStart(e) {
+            if (e.currentTarget.getAttribute('draggable') === 'false') {
+                e.preventDefault();
+                return;
+            }
+            draggedCard = e.currentTarget;
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', draggedCard.id);
+            draggedCard.classList.add('opacity-40');
+        }
+
+        marked.setOptions({ breaks: true, gfm: true });
+
+        function handleDragOver(e) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const targetCard = e.currentTarget;
+            if (draggedCard && targetCard && draggedCard !== targetCard) {
+                const rect = targetCard.getBoundingClientRect();
+                const next = (e.clientY - rect.top) / (rect.bottom - rect.top) > 0.5;
+                targetCard.parentNode.insertBefore(draggedCard, next ? targetCard.nextSibling : targetCard);
+            }
+        }
+
+        function handleDragEnd(e) {
+            if (draggedCard) { draggedCard.classList.remove('opacity-40'); draggedCard = null; }
+        }
+
+        function extractTags(str) {
+            if (!str) return [];
+            const matches = str.match(/#([a-zA-Z0-9а-яА-ЯёЁ_-]+)/g);
+            if (!matches) return [];
+            return [...new Set(matches.map(m => m.substring(1).toLowerCase()))];
+        }
+
+        function обновитьЯрлыкиВБоковойПанели() {
+            const cards = document.querySelectorAll('.note-card');
+            const uniqueTags = new Set();
+            
+            cards.forEach(card => {
+                const isTrashed = card.getAttribute('data-trashed') === '1';
+                if (isTrashed) return;
+                
+                const contentEl = card.querySelector('.note-content');
+                const rawText = contentEl ? contentEl.getAttribute('data-raw') : '';
+                const titleEl = card.querySelector('h3');
+                const titleText = titleEl ? titleEl.textContent : '';
+                
+                extractTags(titleText + ' ' + rawText).forEach(tag => uniqueTags.add(tag));
+            });
+            
+            const container = document.getElementById('sidebar-labels');
+            container.innerHTML = '';
+            
+            uniqueTags.forEach(tag => {
+                const btn = document.createElement('button');
+                btn.id = `tab-label-${tag}`;
+                btn.className = 'flex items-center gap-3 px-4 py-2 rounded-lg text-left w-full transition text-stone-600 hover:bg-stone-200 cursor-pointer text-sm font-medium';
+                btn.onclick = () => switchTab(`label-${tag}`);
+                btn.innerHTML = `<span class="material-symbols-outlined text-[20px]">label</span><span>#${tag}</span>`;
+                container.appendChild(btn);
+            });
+        }
+
+        function разборКонтента() {
+            document.querySelectorAll('.note-content').forEach(el => {
+                const type = el.getAttribute('data-type');
+                const raw = el.getAttribute('data-raw') || '';
+                const id = el.getAttribute('data-id');
+                const cardEl = document.getElementById(`note-${id}`);
+                const titleText = cardEl && cardEl.querySelector('h3') ? cardEl.querySelector('h3').textContent : '';
+
+                if (!raw && type !== 'list') return;
+                
+                if (type === 'markdown') {
+                    el.innerHTML = `<div class="md-content text-sm max-w-none">${marked.parse(raw)}</div>`;
+                } else if (type === 'list') {
+                    const lines = raw.split('\n');
+                    let html = '<div class="space-y-1.5">';
+                    lines.forEach((line, index) => {
+                        if (line.trim() === '' && index === lines.length - 1 && lines.length > 1) return;
+                        let isChecked = line.startsWith('[x] ');
+                        let isOpen = line.startsWith('[ ] ');
+                        let cleanLine = (isChecked || isOpen) ? line.substring(4) : line;
+                        
+                        html += `
+                            <label class="flex items-start gap-2 cursor-pointer select-none">
+                                <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleCheckbox('${id}', ${index})" class="mt-0.5 rounded-sm border-stone-400 text-amber-700 focus:ring-amber-600 w-4 h-4 cursor-pointer">
+                                <span class="text-sm ${isChecked ? 'line-through text-stone-400' : 'text-stone-700 font-medium'}">${escapeHTML(cleanLine)}</span>
+                            </label>`;
+                    });
+                    html += '</div>';
+                    el.innerHTML = html;
+                } else {
+                    el.textContent = raw;
+                    el.style.whiteSpace = 'pre-wrap';
+                    el.className = 'note-content text-sm text-stone-700 select-none';
+                }
+
+                const tagsContainer = document.getElementById(`note-tags-${id}`);
+                if (tagsContainer) {
+                    tagsContainer.innerHTML = '';
+                    const tags = extractTags(titleText + ' ' + raw);
+                    tags.forEach(tag => {
+                        const span = document.createElement('span');
+                        span.className = 'bg-stone-200/70 hover:bg-stone-300/90 text-stone-700 text-[11px] font-semibold px-2 py-0.5 rounded-full transition cursor-pointer';
+                        span.innerText = `#${tag}`;
+                        span.onclick = (e) => {
+                            e.stopPropagation();
+                            switchTab(`label-${tag}`);
+                        };
+                        tagsContainer.appendChild(span);
+                    });
+                }
+            });
+
+            обновитьЯрлыкиВБоковойПанели();
+        }
+
+        function toggleCheckbox(id, lineIndex) {
+            const el = document.querySelector(`.note-content[data-id="${id}"]`);
+            if (!el) return;
+
+            let raw = el.getAttribute('data-raw') || '';
+            let lines = raw.split('\n').map(l => (l.startsWith('[x] ') || l.startsWith('[ ] ')) ? l : '[ ] ' + l);
+
+            if (lineIndex >= 0 && lineIndex < lines.length) {
+                let line = lines[lineIndex];
+                lines[lineIndex] = line.startsWith('[x] ') ? '[ ] ' + line.substring(4) : '[x] ' + line.substring(4);
+            }
+
+            const newRaw = lines.join('\n');
+            el.setAttribute('data-raw', newRaw);
+            const textarea = document.getElementById(`edit-text-${id}`);
+            if (textarea) textarea.value = newRaw;
+
+            const formData = new FormData();
+            formData.append('id', id);
+            formData.append('action', 'text');
+            formData.append('value', newRaw);
+
+            fetch('/api/notes/update-action', { method: 'POST', body: formData })
+                .then(r => { if (r.ok) разборКонтента(); });
+        }
+
+        function enableEdit(id) {
+            if (activeEditId && activeEditId !== id) saveEdit(activeEditId, true);
+            activeEditId = id;
+
+            const card = document.getElementById(`note-${id}`);
+            if (!card) return;
+            
+            card.querySelector('.view-mode').classList.add('hidden');
+            card.querySelector('.edit-mode').classList.remove('hidden');
+            card.setAttribute('draggable', 'false');
+            card.classList.remove('cursor-grab', 'active:cursor-grabbing');
+            card.classList.add('ring-2', 'ring-amber-600/40', 'border-amber-600/80', 'shadow-md');
+
+            const contentEl = card.querySelector('.note-content');
+            const rawText = contentEl ? contentEl.getAttribute('data-raw') : '';
+
+            const textarea = document.getElementById(`edit-text-${id}`);
+            if (textarea) {
+                textarea.value = rawText;
+                autoExpand(textarea);
+                textarea.focus();
+            }
+        }
+
+        function disableEdit(id) {
+            const card = document.getElementById(`note-${id}`);
+            if (!card) return;
+            
+            card.querySelector('.view-mode').classList.remove('hidden');
+            card.querySelector('.edit-mode').classList.add('hidden');
+            card.setAttribute('draggable', 'true');
+            card.classList.add('cursor-grab', 'active:cursor-grabbing');
+            card.classList.remove('ring-2', 'ring-amber-600/40', 'border-amber-600/80', 'shadow-md');
+            
+            if (activeEditId === id) activeEditId = null;
+        }
+
+        function saveEdit(id, isAutosave = false) {
+            const titleInput = document.getElementById(`edit-title-${id}`);
+            const textTextarea = document.getElementById(`edit-text-${id}`);
+            if (!titleInput || !textTextarea) return;
+
+            const contentEl = document.querySelector(`.note-content[data-id="${id}"]`);
+            if (contentEl) {
+                contentEl.setAttribute('data-raw', textTextarea.value);
+                const titleEl = contentEl.parentNode.querySelector('h3');
+                if (titleEl) {
+                    titleEl.textContent = titleInput.value;
+                    if (titleInput.value) {
+                        titleEl.classList.remove('hidden');
+                        titleEl.parentNode.classList.add('mb-2');
+                        titleEl.parentNode.classList.remove('mb-0');
+                    } else {
+                        titleEl.classList.add('hidden');
+                        titleEl.parentNode.classList.remove('mb-2');
+                        titleEl.parentNode.classList.add('mb-0');
+                    }
+                }
+            }
+
+            const formData = new FormData();
+            formData.append('id', id);
+            formData.append('action', 'edit');
+            formData.append('title', titleInput.value);
+            formData.append('value', textTextarea.value);
+
+            disableEdit(id);
+            разборКонтента();
+            renderNotes();
+
+            fetch('/api/notes/update-action', { method: 'POST', body: formData });
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && activeEditId) disableEdit(activeEditId);
+
+            if (e.key === 'Enter' && !e.shiftKey) {
+                const target = e.target;
+                if (target.tagName === 'TEXTAREA') {
+                    let isList = false;
+                    if (target.id === 'create-note-text') {
+                        isList = document.getElementById('create-note-type').value === 'list';
+                    } else if (target.id.startsWith('edit-text-')) {
+                        const id = target.id.replace('edit-text-', '');
+                        const contentEl = document.querySelector(`.note-content[data-id="${id}"]`);
+                        isList = contentEl && contentEl.getAttribute('data-type') === 'list';
+                    }
+
+                    if (isList) {
+                        e.preventDefault();
+                        const start = target.selectionStart;
+                        const end = target.selectionEnd;
+                        const value = target.value;
+                        const inserted = '\n[ ] ';
+                        target.value = value.substring(0, start) + inserted + value.substring(end);
+                        target.selectionStart = target.selectionEnd = start + inserted.length;
+                        autoExpand(target);
+                    }
+                }
+            }
+        });
+
+        function flushActiveEdit() { if (activeEditId) saveEdit(activeEditId, true); }
+        window.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushActiveEdit(); });
+        window.addEventListener('pagehide', flushActiveEdit);
+
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag));
+        }
+
+        function switchTab(tabName) {
+            currentTab = tabName;
+            localStorage.setItem('gkeepin_current_tab', tabName);
+            
+            document.querySelectorAll('#sidebar-nav button, #sidebar-labels button').forEach(b => {
+                b.classList.remove('bg-[#ebdcb9]', 'text-amber-950');
+                b.classList.add('text-stone-600');
+            });
+
+            const createBox = document.getElementById('create-box');
+            const pageTitle = document.getElementById('page-title');
+
+            if (tabName.startsWith('label-')) {
+                const activeBtn = document.getElementById(`tab-${tabName}`);
+                if (activeBtn) activeBtn.classList.add('bg-[#ebdcb9]', 'text-amber-950');
+                
+                const tagName = tabName.replace('label-', '');
+                pageTitle.innerText = `Ярлык: #${tagName}`;
+                createBox.classList.add('hidden');
+            } else {
+                const activeBtn = document.getElementById(`tab-${tabName}`);
+                if (activeBtn) activeBtn.classList.add('bg-[#ebdcb9]', 'text-amber-950');
+                
+                if (tabName === 'notes') { pageTitle.innerText = "Ваши заметки"; createBox.classList.remove('hidden'); } 
+                else if (tabName === 'archive') { pageTitle.innerText = "Архив"; createBox.classList.add('hidden'); } 
+                else if (tabName === 'trash') { pageTitle.innerText = "Корзина"; createBox.classList.add('hidden'); } 
+                else { pageTitle.innerText = "Напоминания"; createBox.classList.add('hidden'); }
+            }
+
+            renderNotes();
+        }
+
+        function renderNotes() {
+            const pinnedGrid = document.getElementById('pinned-grid');
+            const othersGrid = document.getElementById('others-grid');
+            const cards = document.querySelectorAll('.note-card');
+            
+            let pinnedVisibleCount = 0;
+            let othersVisibleCount = 0;
+            let totalVisible = 0;
+
+            cards.forEach(card => {
+                const isPinned = card.getAttribute('data-pinned') === '1';
+                const isArchived = card.getAttribute('data-archived') === '1';
+                const isTrashed = card.getAttribute('data-trashed') === '1';
+
+                card.classList.add('hidden');
+                
+                let show = false;
+                if (currentTab === 'notes' && !isArchived && !isTrashed) show = true;
+                else if (currentTab === 'archive' && isArchived && !isTrashed) show = true;
+                else if (currentTab === 'trash' && isTrashed) show = true;
+                // Исправлено: временно скрываем все заметки из вкладки напоминаний
+                else if (currentTab === 'reminders') show = false;
+                else if (currentTab.startsWith('label-')) {
+                    const targetTag = currentTab.replace('label-', '');
+                    const contentEl = card.querySelector('.note-content');
+                    const rawText = contentEl ? contentEl.getAttribute('data-raw') : '';
+                    const titleEl = card.querySelector('h3');
+                    const titleText = titleEl ? titleEl.textContent : '';
+                    
+                    const tags = extractTags(titleText + ' ' + rawText);
+                    if (tags.includes(targetTag) && !isTrashed) show = true;
+                }
+
+                if (show) {
+                    card.classList.remove('hidden');
+                    totalVisible++;
+                    
+                    if (isPinned && currentTab === 'notes') {
+                        pinnedGrid.appendChild(card);
+                        pinnedVisibleCount++;
+                    } else {
+                        othersGrid.appendChild(card);
+                        othersVisibleCount++;
+                    }
+                }
+            });
+
+            const pinnedSection = document.getElementById('pinned-section');
+            const othersTitle = document.getElementById('others-title');
+            
+            if (pinnedVisibleCount > 0) {
+                pinnedSection.classList.remove('hidden');
+                othersTitle.classList.remove('hidden');
+            } else {
+                pinnedSection.classList.add('hidden');
+                othersTitle.classList.add('hidden');
+            }
+
+            const emptyMsg = document.getElementById('empty-message');
+            if (emptyMsg) {
+                if (totalVisible === 0) emptyMsg.classList.remove('hidden');
+                else emptyMsg.classList.add('hidden');
+            }
+        }
+
+        function setFormColor(className) {
+            const box = document.getElementById('create-box');
+            box.className = box.className.replace(/bg-[a-z0-9-\[#\]]+/g, '');
+            box.classList.add(className);
+            document.getElementById('note-form-color').value = className;
+            document.getElementById('form-palette-dropdown').classList.add('hidden');
+        }
+
+        function toggleAction(id, action, value) {
+            const formData = new FormData();
+            formData.append('id', id);
+            formData.append('action', action);
+            formData.append('value', value);
+            fetch('/api/notes/update-action', { method: 'POST', body: formData }).then(r => { if (r.ok) window.location.reload(); });
+        }
+
+        function permanentlyDelete(id) {
+            if (!confirm('Удалить эту заметку навсегда?')) return;
+            const formData = new FormData();
+            formData.append('id', id);
+            fetch('/api/notes/delete', { method: 'POST', body: formData }).then(r => { if (r.ok) window.location.reload(); });
+        }
+
+        window.onload = () => { 
+            const savedTab = localStorage.getItem('gkeepin_current_tab');
+            if (savedTab) currentTab = savedTab;
+            
+            разборКонтента(); 
+            switchTab(currentTab);
+        };
+    </script>
+</body>
+</html>
