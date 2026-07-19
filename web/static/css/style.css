@@ -1,0 +1,212 @@
+/* Динамические темы */
+:root, html[data-theme="light"] {
+    --bg-main: #f5f5f4;
+    --bg-sidebar: #fafaf9;
+    --bg-card: #ffffff;
+    --border-main: #e7e5e4;
+    --text-main: #0c0a09;
+    --text-muted: #57534e;
+    --bg-hover: #f1f3f4;
+    --accent-bg: #ebdcb9;
+    --accent-text: #451a03;
+    --fade-color: rgba(255, 255, 255, 1);
+}
+
+html[data-theme="dark"] {
+    --bg-main: #1c1917;
+    --bg-sidebar: #0c0a09;
+    --bg-card: #292524;
+    --border-main: #44403c;
+    --text-main: #f5f5f4;
+    --text-muted: #a8a29e;
+    --bg-hover: #3c3836;
+    --accent-bg: #78350f;
+    --accent-text: #fef3c7;
+    --fade-color: rgba(41, 37, 36, 1);
+}
+
+html[data-theme="pepper"] {
+    --bg-main: #f2e6c9;
+    --bg-sidebar: #e6d7b3;
+    --bg-card: #f9f2dc;
+    --border-main: #cfbe95;
+    --text-main: #3d2b1f;
+    --text-muted: #705335;
+    --bg-hover: #decb9e;
+    --accent-bg: #d4be8d;
+    --accent-text: #2b1d13;
+    --fade-color: rgba(249, 242, 220, 1);
+}
+
+body { background-color: var(--bg-main) !important; color: var(--text-main) !important; transition: background-color 0.2s, color 0.2s; }
+aside { background-color: var(--bg-sidebar) !important; border-right-color: var(--border-main) !important; }
+main h1 { color: var(--text-main) !important; }
+
+#create-box { border-color: var(--border-main) !important; }
+
+/* MASONRY РАСКЛАДКА ЧЕРЕЗ CSS COLUMNS */
+.notes-grid-layout {
+    display: block;
+    column-width: 340px;
+    column-gap: 16px;
+    width: 100%;
+}
+
+.note-card {
+    display: inline-block;
+    width: 100%;
+    margin-bottom: 16px;
+    break-inside: avoid;
+    border-color: var(--border-main) !important;
+    transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.15s ease, background-color 0.2s;
+}
+
+.note-card .border-t { border-color: var(--border-main) !important; }
+
+/* Визуальный фидбек для Drag and Drop */
+.note-card.dragging {
+    opacity: 0.35;
+    transform: scale(0.98);
+    border-style: dashed !important;
+}
+
+.note-card.drag-over {
+    border-color: var(--text-muted) !important;
+    transform: translateY(4px);
+}
+
+/* ОГРАНИЧЕНИЕ ВЫСОТЫ И СВОРАЧИВАНИЕ */
+.note-resizable-wrapper {
+    max-height: 280px;
+    overflow: hidden;
+    position: relative;
+    transition: max-height 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.note-resizable-wrapper.is-expanded {
+    max-height: 2000px;
+}
+
+/* Затемнение внизу */
+.has-overflow .note-resizable-wrapper::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 45px;
+    background: linear-gradient(transparent, var(--fade-color, #fff));
+    pointer-events: none;
+    transition: opacity 0.2s;
+    opacity: 1;
+}
+
+.has-overflow .note-resizable-wrapper.is-expanded::after {
+    opacity: 0;
+}
+
+/* Динамический цвет градиента под пастельные фоны */
+.note-card.bg-red-100 .note-resizable-wrapper::after { background: linear-gradient(transparent, #fee2e2) !important; }
+.note-card.bg-amber-100 .note-resizable-wrapper::after { background: linear-gradient(transparent, #fef3c7) !important; }
+.note-card.bg-green-100 .note-resizable-wrapper::after { background: linear-gradient(transparent, #dcfce7) !important; }
+.note-card.bg-teal-100 .note-resizable-wrapper::after { background: linear-gradient(transparent, #ccfbf1) !important; }
+.note-card.bg-blue-100 .note-resizable-wrapper::after { background: linear-gradient(transparent, #dbeafe) !important; }
+.note-card.bg-purple-100 .note-resizable-wrapper::after { background: linear-gradient(transparent, #f3e8ff) !important; }
+.note-card.bg-pink-100 .note-resizable-wrapper::after { background: linear-gradient(transparent, #fce7f3) !important; }
+
+/* НАСТРОЙКА КОНТРАСТА ДЛЯ ОБЫЧНЫХ ЗАМЕТОК */
+#create-box.bg-white { background-color: var(--bg-card) !important; }
+.note-card.bg-white { background-color: var(--bg-card) !important; }
+
+#create-box.bg-white input,
+#create-box.bg-white textarea,
+.note-card.bg-white h3,
+.note-card.bg-white p,
+.note-card.bg-white span,
+.note-card.bg-white div,
+.note-card.bg-white label {
+    color: var(--text-main) !important;
+}
+
+/* НАСТРОЙКА КОНТРАСТА ДЛЯ ЦВЕТНЫХ ЗАМЕТОК */
+#create-box:not(.bg-white) input,
+#create-box:not(.bg-white) textarea,
+.note-card:not(.bg-white) h3,
+.note-card:not(.bg-white) p,
+.note-card:not(.bg-white) span,
+.note-card:not(.bg-white) div,
+.note-card:not(.bg-white) label {
+    color: #1c1917 !important;
+}
+
+.note-card:not(.bg-white) input[type="checkbox"] { border-color: #57534e !important; }
+.note-card:not(.bg-white) .line-through { color: #6b6661 !important; opacity: 0.75; }
+
+.note-card:not(.bg-white) .material-symbols-outlined {
+    opacity: 0.65;
+    transition: opacity 0.15s ease;
+}
+.note-card:not(.bg-white) button:hover .material-symbols-outlined {
+    opacity: 1;
+}
+
+/* Боковое меню и интерфейс управления */
+#sidebar-nav button, #sidebar-labels button { color: var(--text-muted) !important; }
+#sidebar-nav button:hover, #sidebar-labels button:hover { background-color: var(--bg-hover) !important; }
+#sidebar-nav button.bg-\[\#ebdcb9\], #sidebar-labels button.bg-\[\#ebdcb9\] {
+    background-color: var(--accent-bg) !important;
+    color: var(--accent-text) !important;
+}
+
+#create-note-type { border-color: var(--border-main) !important; color: var(--text-muted) !important; }
+#create-note-type:hover { background-color: var(--bg-hover) !important; }
+#create-note-type option { background-color: var(--bg-card) !important; color: var(--text-main) !important; }
+hr { border-color: var(--border-main) !important; }
+
+.theme-trigger-btn { background-color: var(--bg-card) !important; border-color: var(--border-main) !important; color: var(--text-muted) !important; }
+.theme-trigger-btn:hover { background-color: var(--bg-hover) !important; color: var(--text-main) !important; }
+#theme-dropdown { background-color: var(--bg-card) !important; border-color: var(--border-main) !important; }
+#theme-dropdown button { color: var(--text-muted) !important; }
+#theme-dropdown button:hover { background-color: var(--bg-hover) !important; color: var(--text-main) !important; }
+
+/* Текст ярлыков по канонам Material Design 3 */
+.sidebar-section-title {
+    color: var(--text-muted) !important;
+    opacity: 0.85;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    text-transform: none;
+}
+
+/* Стили Markdown текста */
+.md-content h1 { font-size: 1.5rem; font-weight: 700; margin-top: 0.6rem; margin-bottom: 0.4rem; }
+.md-content h2 { font-size: 1.3rem; font-weight: 600; margin-top: 0.5rem; margin-bottom: 0.3rem; }
+.md-content h3 { font-size: 1.1rem; font-weight: 600; margin-top: 0.4rem; margin-bottom: 0.2rem; }
+.md-content strong { font-weight: 700; }
+.md-content em { font-style: italic; }
+.md-content p { margin-bottom: 0.5rem; line-height: 1.5; }
+.md-content ul { list-style-type: disc; padding-left: 1.25rem; margin: 0.4rem 0; }
+.md-content ol { list-style-type: decimal; padding-left: 1.25rem; margin: 0.4rem 0; }
+
+.md-content code { background-color: rgba(0, 0, 0, 0.06); padding: 0.1rem 0.3rem; border-radius: 0.25rem; font-family: monospace; font-size: 0.85em; color: #b45309; }
+html[data-theme="dark"] .md-content code { background-color: rgba(255, 255, 255, 0.1); color: #f59e0b; }
+.md-content pre { background-color: rgba(0, 0, 0, 0.03); padding: 0.6rem; border-radius: 0.375rem; overflow-x: auto; margin: 0.5rem 0; border: 1px solid var(--border-main); }
+html[data-theme="dark"] .md-content pre { background-color: rgba(255, 255, 255, 0.03); }
+
+.md-content blockquote { border-left: 3px solid var(--text-muted); padding-left: 0.75rem; opacity: 0.8; font-style: italic; margin: 0.6rem 0; }
+
+/* --- ДОПОЛНИТЕЛЬНЫЕ ИСПРАВЛЕНИЯ UI ДЛЯ ИНТЕГРАЦИИ С JS --- */
+
+/* Контрастность Markdown контента на цветных (пастельных) карточках */
+.note-card:not(.bg-white) .md-content h1,
+.note-card:not(.bg-white) .md-content h2,
+.note-card:not(.bg-white) .md-content h3,
+.note-card:not(.bg-white) .md-content strong { color: #0c0a09 !important; }
+.note-card:not(.bg-white) .md-content code { background-color: rgba(0, 0, 0, 0.08) !important; color: #9a3412 !important; }
+.note-card:not(.bg-white) .md-content pre { background-color: rgba(0, 0, 0, 0.04) !important; border-color: rgba(0, 0, 0, 0.12) !important; }
+
+/* Жесткий сброс отображения для корректной фильтрации вкладок в app.js */
+.hidden {
+    display: none !important;
+}

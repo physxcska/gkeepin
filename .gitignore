@@ -13,3 +13,7 @@ cmd/server/server
 # Локальные переменные окружения и кэш Docker
 .env
 .docker/
+.continue/
+
+API_DOCUMENTATION.md
+README_next.md
