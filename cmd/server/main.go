@@ -38,7 +38,11 @@ func main() {
 
 	dbPath := os.Getenv("DB_PATH")
 	if dbPath == "" {
-		dbPath = "/var/opt/gkeepin/gkeepin.db"
+		if _, err := os.Stat("/.dockerenv"); err == nil {
+			dbPath = "/var/opt/gKeepin/gkeepin.db"
+		} else {
+			dbPath = "./gkeepin.db"
+		}
 	}
 
 	dbDir := filepath.Dir(dbPath)
