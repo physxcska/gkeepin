@@ -16,7 +16,7 @@ services:
     image: physxcska/gkeepin
     container_name: gkeepin_app
     ports:
-      - "8080:8080"
+      - 8080:8080
     environment:
       - DB_PATH=/var/opt/gKeepin/gkeepin.db
       - PORT=8080
